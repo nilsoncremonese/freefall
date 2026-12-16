@@ -233,8 +233,12 @@ class Brain:
         pointer=None,
         elements=None,
         app_notes=None,
+        live_focus: Callable[[], dict | None] | None = None,
     ):
         self.provider = provider
+        # Reads the element with keyboard focus right now (focus_win on
+        # Windows), for the terminal CLI which has no client to report it.
+        self.live_focus = live_focus
         # The user's per-app notes (app_notes.AppNotes); None = none sent.
         self.app_notes = app_notes
         # Pointer lane for `point "..."` lines; None = not available here.
@@ -523,6 +527,34 @@ class Brain:
             out.append(f)
         return out
 
+    async def _with_live_focus(self, cmd: Command, frame, verdict: Verdict) -> Verdict:
+        """A line that asks only because nothing could name the focused
+        element is checked again against the element focused now. The earlier
+        lines have run by then, so it names what the keys will reach (the
+        Start menu's search box after `press win`). Live runs only: a dry run
+        changes nothing, so focus there says nothing about the plan. When the
+        reader names nothing (a terminal, a password field, an unnamed
+        button), the line still asks."""
+        if (
+            self.live_focus is None
+            or self.cfg.dry_run
+            or verdict.action != "confirm"
+            or verdict.reason != "the focused element is unknown"
+        ):
+            return verdict
+        await asyncio.sleep(0.15)  # let the last line's focus change land
+        try:
+            focus = await asyncio.to_thread(self.live_focus)
+        except Exception:
+            focus = None
+        if not focus:
+            return verdict
+        context = f"Task: {self.task}\nRecent: {'; '.join(self.confirmed[-4:])}"
+        again = await self.gate.assess(cmd, frame, context, targets=[focus], allow_fast=False)
+        self.print(f"  focus now: {element_describe(focus)} -> {again.action}")
+        self._log("live_focus", line=cmd.raw, focus=focus, verdict=again.action)
+        return again
+
     def _plan(self, cmd: Command) -> dict:
         """What the safety gate needs about where a line lands, as
         `gate.assess` keywords. Call once per command in command order: it
@@ -771,7 +803,7 @@ class Brain:
                 f"{cmd.as_written} refused: move the pointer to the start point first (move X Y), then hold mouse."
             )
         else:
-            verdict = await self.gate.finalize(cmd, await assessment)
+            verdict = await self.gate.finalize(cmd, await self._with_live_focus(cmd, frame, await assessment))
         timing.extra["verdict"] = verdict.action
         if verdict.fast:
             timing.extra["risk_backend"] = verdict.backend

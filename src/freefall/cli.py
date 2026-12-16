@@ -668,6 +668,16 @@ def cmd_doctor(args) -> int:
 
 
 # ------------------------------------------------------------------------- run
+def _windows_focus_reader():
+    """On Windows, the UI Automation focus reader for the safety gate (the
+    terminal has no client to report focus); None elsewhere."""
+    if sys.platform != "win32":
+        return None
+    from .act.focus_win import focused_element
+
+    return focused_element
+
+
 async def _run_async(args, cfg: Config) -> int:
     from .act.backend import make_input_backend
     from .act.executor import Executor
@@ -771,6 +781,7 @@ async def _run_async(args, cfg: Config) -> int:
         printer=out,
         cursor=cursor_position,
         ax_chain=None if sys.platform == "win32" else element_chain,
+        live_focus=_windows_focus_reader(),
         config=BrainConfig(
             max_turns=cfg.max_turns,
             max_seconds=cfg.max_seconds,
