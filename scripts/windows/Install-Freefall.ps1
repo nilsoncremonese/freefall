@@ -86,9 +86,9 @@ try {
         New-Item -ItemType Directory -Force -Path $cfgDir | Out-Null
         $stt = if ($SemVozLocal) { "openai:gpt-4o-mini-transcribe" } else { "parakeet:v3" }
         $toml = @(
-            "# Criado por scripts\windows\Install-Freefall.ps1. Edite à vontade."
+            "# Criado por scripts\windows\Install-Freefall.ps1. Pode editar."
             "provider = `"$Provider`""
-            "# local = heurísticas offline, sem chave e sem custo. Alternativa: structured:$Provider"
+            "# local = regras offline, sem chave e sem custo. Alternativa: structured:$Provider"
             "decider = `"local`""
             "stt = `"$stt`""
             "stt_language = `"$Language`""

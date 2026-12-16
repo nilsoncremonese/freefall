@@ -51,6 +51,8 @@ Se a política de execução bloquear scripts, rode antes, uma vez por janela:
 
 Qualquer outro argumento vai direto para o `freefall` (por exemplo `freefall.ps1 run --help`).
 
+Com vários monitores, ele trabalha no monitor onde está o mouse quando o pedido começa. Para fixar um, use `--display N` (por exemplo `freefall.ps1 run --display 1 --dry-run --text "..."`).
+
 Antes de enviar, apagar, pagar ou digitar senha, ele pergunta. Uma janela aberta
 "como administrador" não recebe as ações e pode não deixar o Esc duas vezes chegar:
 use o Freefall em janelas normais.

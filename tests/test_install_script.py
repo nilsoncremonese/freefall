@@ -20,6 +20,10 @@ CANDIDATES = [ROOT / "scripts" / "public" / "site" / "install.sh", ROOT / "docs"
 SCRIPT = next((p for p in CANDIDATES if p.exists()), None)
 if SCRIPT is None:
     pytest.skip("install.sh not present", allow_module_level=True)
+# install.sh is a POSIX sh script for macOS and Linux; Windows has no sh
+# (Windows installs from the MSI).
+if shutil.which("sh") is None:
+    pytest.skip("no POSIX sh on this machine", allow_module_level=True)
 
 IS_MAC = sys.platform == "darwin" and shutil.which("hdiutil") is not None
 DMG = "Freefall-macOS.dmg"
