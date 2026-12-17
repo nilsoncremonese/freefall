@@ -75,6 +75,10 @@ _CONTROL_TYPE = 21
 _NAME = 23
 _IS_PASSWORD = 35
 
+# What the last read saw, for the run log when it names nothing (a terminal,
+# a password field, an unnamed button, an error). Never the field's text.
+last_seen = ""
+
 
 def element_from(control_type: int, name: str, is_password: bool, process: str) -> dict | None:
     """The gate's element dict for a focused UIA element, or None when the
@@ -118,6 +122,8 @@ def _process_name(pid: int) -> str:
 
 def focused_element() -> dict | None:
     """The focused element as {role, title}, or None (see the module doc)."""
+    global last_seen
+    last_seen = ""
     if sys.platform != "win32":
         return None
     ole32 = ctypes.OleDLL("ole32")
@@ -148,10 +154,15 @@ def focused_element() -> dict | None:
         finally:
             if name.value:
                 oleaut32.SysFreeString(name)
+        process = _process_name(pid.value)
+        last_seen = f"{_ROLES.get(control_type.value, 'group')} in {process or 'unknown process'}" + (
+            " (password)" if password.value else ""
+        )
         if pid.value == os.getpid():
             return None
-        return element_from(control_type.value, text, bool(password.value), _process_name(pid.value))
-    except OSError:
+        return element_from(control_type.value, text, bool(password.value), process)
+    except OSError as exc:
+        last_seen = f"UI Automation error: {exc}"
         return None
     finally:
         _release(element)

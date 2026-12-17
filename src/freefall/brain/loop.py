@@ -548,6 +548,12 @@ class Brain:
         except Exception:
             focus = None
         if not focus:
+            seen = getattr(self.live_focus, "last_seen", "") or getattr(
+                sys.modules.get(getattr(self.live_focus, "__module__", ""), None), "last_seen", ""
+            )
+            self._log("live_focus", line=cmd.raw, focus=None, seen=seen, verdict=verdict.action)
+            if seen:
+                self.print(f"  focus now: {seen} -> still asks")
             return verdict
         context = f"Task: {self.task}\nRecent: {'; '.join(self.confirmed[-4:])}"
         again = await self.gate.assess(cmd, frame, context, targets=[focus], allow_fast=False)
