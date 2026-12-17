@@ -8,8 +8,9 @@
     demo                  ensaio com o modelo roteirizado, sem chave e sem clicar
     ensaio "pedido"       planeja na sua tela e mostra o que faria, sem clicar
     fazer "pedido"        faz de verdade (pede confirmação "live" antes)
-    ouvir                 escuta o microfone, só ensaio
-    falar                 escuta o microfone e faz de verdade
+    ouvir                 escuta o microfone, só ensaio; volta a ouvir após cada pedido
+    falar                 escuta o microfone e faz de verdade; confirma "live" uma vez
+                          e volta a ouvir após cada pedido (Ctrl+C sai)
     doctor                diagnóstico (permissões, chaves, voz, modelos)
 
   Esc duas vezes em menos de um segundo para tudo. Mexer no mouse ou no
@@ -48,7 +49,7 @@ function Expand-Shortcut([object[]]$a) {
             return @("run", "--live", "--text", ($rest -join " "))
         }
         "ouvir"  { return @("run", "--voice", "--dry-run") + $rest }
-        "falar"  { return @("run", "--voice", "--live") + $rest }
+        "falar"  { return @("run", "--voice", "--live", "--yes-live") + $rest }
         default  { return @($a | ForEach-Object { [string]$_ }) }
     }
 }
@@ -69,8 +70,28 @@ try {
             $setHere += $name
         }
     }
-    & $exe @argv
-    $code = $LASTEXITCODE
+    $voiceLoop = ($args.Count -gt 0) -and (@("falar", "ouvir") -contains [string]$args[0])
+    if (-not $voiceLoop) {
+        & $exe @argv
+        $code = $LASTEXITCODE
+    } else {
+        # Por voz: cada pedido falado é uma execução do freefall; este laço volta
+        # a ouvir depois de cada uma. "live" é confirmado uma vez, aqui.
+        if ([string]$args[0] -eq "falar") {
+            Write-Host "Modo LIVE por voz: o Freefall vai mexer no mouse e digitar neste PC. Esc duas vezes para o pedido em andamento." -ForegroundColor Yellow
+            if ((Read-Host "Digite 'live' para continuar") -ne "live") { Write-Host "Cancelado."; exit 1 }
+        }
+        Write-Host "Fale um pedido depois do bipe. Ctrl+C sai." -ForegroundColor Cyan
+        while ($true) {
+            [Console]::Beep(880, 150)
+            Write-Host ""
+            Write-Host ">> Ouvindo..." -ForegroundColor Green
+            & $exe @argv
+            $code = $LASTEXITCODE
+            if ($code -eq 2) { Write-Host "Parou com erro (código 2). Veja a mensagem acima." -ForegroundColor Yellow; break }
+            Start-Sleep -Milliseconds 300
+        }
+    }
 } finally {
     # O script roda dentro do seu PowerShell: não deixe a chave na sessão.
     foreach ($name in $setHere) { [Environment]::SetEnvironmentVariable($name, $null, "Process") }

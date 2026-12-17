@@ -45,8 +45,8 @@ Se a política de execução bloquear scripts, rode antes, uma vez por janela:
 | `scripts\windows\freefall.ps1 doctor` | Diagnóstico: telas, chaves (só nomes), voz, modelos |
 | `scripts\windows\freefall.ps1 ensaio "abra o bloco de notas e escreva oi"` | Planeja na sua tela e mostra o que faria, sem clicar |
 | `scripts\windows\freefall.ps1 fazer "abra o bloco de notas e escreva oi"` | Faz de verdade (você digita `live` para confirmar) |
-| `scripts\windows\freefall.ps1 ouvir` | Microfone, só ensaio |
-| `scripts\windows\freefall.ps1 falar` | Microfone, faz de verdade |
+| `scripts\windows\freefall.ps1 ouvir` | Microfone, só ensaio; volta a ouvir após cada pedido |
+| `scripts\windows\freefall.ps1 falar` | Microfone, faz de verdade; você digita `live` uma vez e ele volta a ouvir após cada pedido (bipe = pode falar; Ctrl+C sai) |
 | `Freefall-Ensaio.cmd`, `Freefall-Falar.cmd` | Os dois acima com duplo clique |
 
 Qualquer outro argumento vai direto para o `freefall` (por exemplo `freefall.ps1 run --help`).
